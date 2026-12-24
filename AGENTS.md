@@ -1,0 +1,29 @@
+# AGENTS.md
+
+## Commands
+
+- Full verification: `gofmt -w . && go build ./... && go vet ./... && go test ./...`
+- Focused tests: `go test ./modules/auth -run TestRegister_Success -v`
+- Run API locally: `cp .env.example .env`, seed enums once (`go run ./cmd/seed/role.go`), then `go run ./cmd/api`
+- Hot reload: `air` (`.air.toml` builds `./cmd/api/main.go` to `./tmp/main`)
+- Create admin from `ADMIN_*` env values: `go run ./cmd/generate/admin.go`
+- `go test ./...` prints expected GORM `record not found` logs during negative tests; exits 0 when passing.
+
+## Architecture
+
+- Entrypoint: `cmd/api/main.go` delegates to `run() int` (`os.Exit(run())`). Keep this shape so defers (`logger.Sync()`, context stop/cancel) run before exit.
+- Wiring and routes live in `api/api.go` (`NewApp(repository, cloudinary, jwtConfig, logger)`): `/api/v1/auth/register`, `/api/v1/auth/login`, JWT-protected `GET /api/v1/profile` and `PATCH /api/v1/profile/edit` (multipart, optional `file`).
+- Domain packages live in `modules/auth` and `modules/users`; shared helpers in `pkg/`; GORM models in `db/models`; DB setup in `db/drivers/postgres.go`.
+- `pkg/ai` (OpenRouter) and `pkg/rajaongkir` are not wired to any route yet.
+- `User` is duplicated in `modules/auth/auth.go`, `modules/users/users.go`, and `db/models/user.go` (fields already differ). Keep them in sync when changing user fields; also update sqlmock `WithArgs` expectations in `modules/auth/register_test.go` (currently 13 INSERT args including `profile_picture_id`).
+- Auth routes use `middlewares.ValidateBody`, which binds/validates and stores `Locals("validatedBody")`, but handlers ignore it and bind/validate again. Pick one path when editing validation.
+- Profile image flow in `api/handlers/users.go` is intentionally ordered: upload new → update DB → delete old (skip empty old ID, log delete failures); if DB update fails, delete newly uploaded file. Preserve this ordering.
+- Only `Service` mocks exist (`modules/*/mocks/mocks.go`); `.mockery.yml` still lists removed `Repository` interfaces.
+
+## Config and database quirks
+
+- `utils.GetConfig` reads `.env` on every call when `APP_MODE != "production"` (file must exist); when `APP_MODE=production`, it reads OS env only.
+- Startup runs `AutoMigrate` (`drivers.MigrateDB`). PostgreSQL enum types must be seeded first with `cmd/seed/role.go`; `db/models.Role.Scan` handles `nil`, `[]byte`, and `string`.
+- GORM uses `TranslateError: true`, so duplicate username/email errors map to `gorm.ErrDuplicatedKey` and handlers return HTTP 409.
+- JWT expiry (`JWT_EXPIRE_DURATION`) is in minutes. `Login` returns the raw token string as response `data`.
+- Docker: app/container port is `8080`; `docker-compose.yml` builds from repo root and maps `${PORT:-8080}:8080`. The runtime image has no `.env`, so container runs must set `APP_MODE=production` and all required env vars.
