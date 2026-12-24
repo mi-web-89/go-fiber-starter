@@ -3,9 +3,9 @@ package api
 import (
 	"go-fiber-starter/api/handlers"
 	"go-fiber-starter/api/middlewares"
-	"go-fiber-starter/auth"
+	"go-fiber-starter/modules/auth"
+	"go-fiber-starter/modules/users"
 	"go-fiber-starter/pkg/fileupload"
-	"go-fiber-starter/users"
 
 	"github.com/cloudinary/cloudinary-go/v2"
 	"github.com/gofiber/fiber/v3"

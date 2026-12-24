@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"go-fiber-starter/api/middlewares"
-	"go-fiber-starter/auth"
 	"go-fiber-starter/db/models"
+	"go-fiber-starter/modules/auth"
 	"go-fiber-starter/pkg/dtos"
 	"go-fiber-starter/pkg/utils"
 	"net/http"

@@ -6,7 +6,7 @@ package auth
 
 import (
 	"context"
-	"go-fiber-starter/auth"
+	"go-fiber-starter/modules/auth"
 
 	mock "github.com/stretchr/testify/mock"
 )

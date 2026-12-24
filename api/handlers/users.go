@@ -2,11 +2,11 @@ package handlers
 
 import (
 	"go-fiber-starter/api/middlewares"
+	usersPkg "go-fiber-starter/modules/users"
 	"go-fiber-starter/pkg/constant"
 	"go-fiber-starter/pkg/dtos"
 	"go-fiber-starter/pkg/fileupload"
 	"go-fiber-starter/pkg/utils"
-	usersPkg "go-fiber-starter/users"
 	"net/http"
 	"path/filepath"
 	"strings"

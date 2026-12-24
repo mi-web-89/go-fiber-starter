@@ -6,7 +6,7 @@ package users
 
 import (
 	"context"
-	"go-fiber-starter/users"
+	"go-fiber-starter/modules/users"
 
 	mock "github.com/stretchr/testify/mock"
 )
