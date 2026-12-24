@@ -29,7 +29,7 @@ func (config *DBConfig) InitDB() *gorm.DB {
 		config.Port,
 	)
 
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{TranslateError: true})
 
 	if err != nil {
 		log.Fatalf("error when connecting to the database: %s\n", err)

@@ -16,7 +16,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewares.JWTConfig) *fiber.App {
+func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewares.JWTConfig, logger *zap.Logger) *fiber.App {
 	var (
 		app      = fiber.New()
 		uploader = fileupload.InitUploader(cld)
@@ -27,9 +27,6 @@ func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewar
 		authHandler  = handlers.NewAuth(authService, jwtConfig)
 		usersHandler = handlers.NewUsers(userService, uploader)
 	)
-
-	logger, _ := zap.NewProduction()
-	defer logger.Sync()
 
 	logMiddleware := middlewares.LoggerConfig{Config: zapMiddleware.Config{
 		Logger: logger,

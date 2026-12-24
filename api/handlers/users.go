@@ -1,18 +1,21 @@
 package handlers
 
 import (
+	"errors"
 	"go-fiber-starter/api/middlewares"
 	usersPkg "go-fiber-starter/modules/users"
 	"go-fiber-starter/pkg/constant"
 	"go-fiber-starter/pkg/dtos"
 	"go-fiber-starter/pkg/fileupload"
 	"go-fiber-starter/pkg/utils"
+	"log"
 	"net/http"
 	"path/filepath"
 	"strings"
 
 	"github.com/cloudinary/cloudinary-go/v2/api/uploader"
 	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
 )
 
 type Users struct {
@@ -84,6 +87,8 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 
 	file, err := ctx.FormFile("file")
 
+	var previousPictureID, uploadedPictureID string
+
 	if file != nil {
 		if err != nil {
 			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
@@ -114,14 +119,8 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 
 		editReq.ProfilePicture = resp.SecureURL
 		editReq.ProfilePictureID = resp.PublicID
-
-		if _, err := u.uploader.DeleteFile(ctx.Context(), userRecord.ProfilePictureID, constant.RESOURCE_IMAGE, uploader.UploadParams{}); err != nil {
-			return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-				Status:  "update failed",
-				Message: "old file failed to delete",
-			})
-		}
-
+		previousPictureID = userRecord.ProfilePictureID
+		uploadedPictureID = resp.PublicID
 	} else {
 		editReq.ProfilePicture = userRecord.ProfilePicture
 		editReq.ProfilePictureID = userRecord.ProfilePictureID
@@ -130,10 +129,29 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 	user, err := u.users.Update(ctx.Context(), editReq, uint(userID))
 
 	if err != nil {
+		if uploadedPictureID != "" {
+			if _, delErr := u.uploader.DeleteFile(ctx.Context(), uploadedPictureID, constant.RESOURCE_IMAGE, uploader.UploadParams{}); delErr != nil {
+				log.Printf("failed to delete newly uploaded profile picture %s: %v", uploadedPictureID, delErr)
+			}
+		}
+
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
+				Status:  "failed",
+				Message: "username or email already registered",
+			})
+		}
+
 		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
 			Status:  "failed",
 			Message: utils.GetErrorMessage(err),
 		})
+	}
+
+	if previousPictureID != "" {
+		if _, delErr := u.uploader.DeleteFile(ctx.Context(), previousPictureID, constant.RESOURCE_IMAGE, uploader.UploadParams{}); delErr != nil {
+			log.Printf("failed to delete old profile picture %s: %v", previousPictureID, delErr)
+		}
 	}
 
 	return ctx.Status(http.StatusOK).JSON(dtos.Response[usersPkg.User]{

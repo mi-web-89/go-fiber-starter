@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"go-fiber-starter/api/middlewares"
 	"go-fiber-starter/db/models"
 	"go-fiber-starter/modules/auth"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
 )
 
 type Auth struct {
@@ -37,6 +39,13 @@ func (a Auth) Register(ctx fiber.Ctx) error {
 	user, err := a.auth.Register(ctx.Context(), registerReq)
 
 	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
+				Status:  "failed",
+				Message: "username or email already registered",
+			})
+		}
+
 		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
 			Status:  "failed",
 			Message: utils.GetErrorMessage(err),

@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql/driver"
+	"fmt"
 	"time"
 
 	"gorm.io/gorm"
@@ -32,7 +33,17 @@ const (
 )
 
 func (p *Role) Scan(value any) error {
-	*p = Role(value.([]byte))
+	switch v := value.(type) {
+	case nil:
+		*p = ""
+	case []byte:
+		*p = Role(v)
+	case string:
+		*p = Role(v)
+	default:
+		return fmt.Errorf("cannot scan %T into Role", value)
+	}
+
 	return nil
 }
 

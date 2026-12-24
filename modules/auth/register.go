@@ -36,11 +36,19 @@ func (r register) Register(ctx context.Context, req *RegisterRequest) (User, err
 		return User{}, err
 	}
 
-	record := new(User)
-
-	if err := result.WithContext(ctx).Last(record).Error; err != nil {
-		return User{}, err
-	}
-
-	return *record, nil
+	return User{
+		ID:             user.ID,
+		Username:       user.Username,
+		Email:          user.Email,
+		Password:       user.Password,
+		Address:        user.Address,
+		ProvinceID:     user.ProvinceID,
+		CityID:         user.CityID,
+		DistrictID:     user.DistrictID,
+		ProfilePicture: user.ProfilePicture,
+		Role:           string(user.Role),
+		CreatedAt:      user.CreatedAt,
+		UpdatedAt:      user.UpdatedAt,
+		DeletedAt:      user.DeletedAt,
+	}, nil
 }
