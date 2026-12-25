@@ -22,7 +22,8 @@
 
 ## Config and database quirks
 
-- `utils.GetConfig` reads `.env` on every call when `APP_MODE != "production"` (file must exist); when `APP_MODE=production`, it reads OS env only.
+- `utils.GetConfig` reads `.env` once (cached) when `APP_MODE != "production"` (file must exist); when `APP_MODE=production`, it reads OS env only.
+- Startup `validateConfig` requires `PORT`, DB vars, `JWT_SECRET_KEY` (>=32 chars), positive `JWT_EXPIRE_DURATION`, `CLOUDINARY_URL`, and `CORS_ALLOWED_ORIGINS` (comma-separated). Login is rate-limited to 5 req/min per IP; profile uploads are capped at 2 MB and content-sniffed as PNG/JPEG.
 - Startup runs `AutoMigrate` (`drivers.MigrateDB`). PostgreSQL enum types must be seeded first with `cmd/seed/role.go`; `db/models.Role.Scan` handles `nil`, `[]byte`, and `string`.
 - GORM uses `TranslateError: true`, so duplicate username/email errors map to `gorm.ErrDuplicatedKey` and handlers return HTTP 409.
 - JWT expiry (`JWT_EXPIRE_DURATION`) is in minutes. `Login` returns the raw token string as response `data`.
