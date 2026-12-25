@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"regexp"
 	"testing"
 
@@ -10,6 +9,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 func testLoginReq() *LoginRequest {
@@ -47,11 +47,10 @@ func TestLogin_UserNotFound(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "users" WHERE email =`)).
 		WithArgs("test@example.com", 1).
-		WillReturnError(errors.New("record not found"))
+		WillReturnError(gorm.ErrRecordNotFound)
 
 	_, err := l.Login(context.Background(), req)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "record not found")
+	require.ErrorIs(t, err, ErrInvalidCredentials)
 }
 
 func TestLogin_WrongPassword(t *testing.T) {
@@ -71,5 +70,5 @@ func TestLogin_WrongPassword(t *testing.T) {
 			AddRow(int64(1), "testuser", "test@example.com", string(hashedPassword), "123 Test St", int64(1), int64(2), int64(3), "", "user", nil, nil, nil))
 
 	_, err = l.Login(context.Background(), req)
-	require.Error(t, err)
+	require.ErrorIs(t, err, ErrInvalidCredentials)
 }

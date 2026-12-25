@@ -24,7 +24,7 @@ func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewar
 		authService = auth.New(repository)
 		userService = users.New(repository)
 
-		authHandler  = handlers.NewAuth(authService, jwtConfig)
+		authHandler  = handlers.NewAuth(authService, jwtConfig, logger)
 		usersHandler = handlers.NewUsers(userService, uploader)
 	)
 

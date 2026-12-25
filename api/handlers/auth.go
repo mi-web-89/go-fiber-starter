@@ -10,12 +10,14 @@ import (
 	"net/http"
 
 	"github.com/gofiber/fiber/v3"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
 type Auth struct {
 	auth      auth.Service
 	jwtConfig middlewares.JWTConfig
+	logger    *zap.Logger
 }
 
 func (a Auth) Register(ctx fiber.Ctx) error {
@@ -45,6 +47,8 @@ func (a Auth) Register(ctx fiber.Ctx) error {
 				Message: "username or email already registered",
 			})
 		}
+
+		a.logger.Error("register failed", zap.Error(err))
 
 		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
 			Status:  "failed",
@@ -80,6 +84,16 @@ func (a Auth) Login(ctx fiber.Ctx) error {
 	user, err := a.auth.Login(ctx.Context(), loginReq)
 
 	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			a.logger.Warn("login failed", zap.Error(err))
+			return ctx.Status(http.StatusUnauthorized).JSON(dtos.Response[any]{
+				Status:  "failed",
+				Message: "invalid email or password",
+			})
+		}
+
+		a.logger.Error("login failed", zap.Error(err))
+
 		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
 			Status:  "failed",
 			Message: utils.GetErrorMessage(err),
@@ -102,10 +116,11 @@ func (a Auth) Login(ctx fiber.Ctx) error {
 	})
 }
 
-func NewAuth(auth auth.Service, jwtConfig middlewares.JWTConfig) Auth {
+func NewAuth(auth auth.Service, jwtConfig middlewares.JWTConfig, logger *zap.Logger) Auth {
 	authHandler := Auth{
 		auth:      auth,
 		jwtConfig: jwtConfig,
+		logger:    logger,
 	}
 
 	return authHandler
