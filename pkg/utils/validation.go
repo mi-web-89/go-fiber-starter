@@ -3,6 +3,7 @@ package utils
 import (
 	"go-fiber-starter/pkg/constant"
 	"regexp"
+	"strconv"
 
 	"github.com/go-playground/validator/v10"
 )
@@ -30,6 +31,14 @@ func init() {
 	validate.RegisterValidation("containsSpecialCharacter", func(fl validator.FieldLevel) bool {
 		match, _ := regexp.MatchString(`[!@#$%^&*()]`, fl.Field().String())
 		return match
+	})
+
+	validate.RegisterValidation("maxBytes", func(fl validator.FieldLevel) bool {
+		maxLen, err := strconv.Atoi(fl.Param())
+		if err != nil {
+			return false
+		}
+		return len(fl.Field().String()) <= maxLen
 	})
 }
 

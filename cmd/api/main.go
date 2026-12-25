@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -26,6 +27,11 @@ func main() {
 }
 
 func run() int {
+	if err := validateConfig(); err != nil {
+		log.Printf("invalid configuration: %v\n", err)
+		return 1
+	}
+
 	dbConfig := drivers.DBConfig{
 		Username: utils.GetConfig(constant.DB_USERNAME),
 		Password: utils.GetConfig(constant.DB_PASSWORD),
@@ -103,4 +109,46 @@ func run() int {
 	log.Println("Server gracefully stopped")
 
 	return exitCode
+}
+
+func validateConfig() error {
+	requiredKeys := []string{
+		constant.PORT,
+		constant.DB_HOST,
+		constant.DB_PORT,
+		constant.DB_USERNAME,
+		constant.DB_PASSWORD,
+		constant.DB_NAME,
+		constant.JWT_SECRET_KEY,
+		constant.JWT_EXPIRE_DURATION,
+		constant.CLOUDINARY_URL,
+		constant.CORS_ALLOWED_ORIGINS,
+	}
+
+	for _, key := range requiredKeys {
+		if strings.TrimSpace(utils.GetConfig(key)) == "" {
+			return fmt.Errorf("%s is required", key)
+		}
+	}
+
+	if len(utils.GetConfig(constant.JWT_SECRET_KEY)) < 32 {
+		return errors.New("JWT_SECRET_KEY must be at least 32 characters")
+	}
+
+	port, err := strconv.Atoi(utils.GetConfig(constant.PORT))
+	if err != nil || port < 1 || port > 65535 {
+		return errors.New("PORT must be a valid port number (1-65535)")
+	}
+
+	dbPort, err := strconv.Atoi(utils.GetConfig(constant.DB_PORT))
+	if err != nil || dbPort < 1 || dbPort > 65535 {
+		return errors.New("DB_PORT must be a valid port number (1-65535)")
+	}
+
+	expireDuration, err := strconv.Atoi(utils.GetConfig(constant.JWT_EXPIRE_DURATION))
+	if err != nil || expireDuration <= 0 {
+		return errors.New("JWT_EXPIRE_DURATION must be a positive integer (minutes)")
+	}
+
+	return nil
 }

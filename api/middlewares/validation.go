@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/go-playground/validator/v10"
@@ -44,6 +45,14 @@ func InitValidator() *validator.Validate {
 	validate.RegisterValidation("validCourier", func(fl validator.FieldLevel) bool {
 		_, ok := rajaongkir.COURIERS[fl.Field().String()]
 		return ok
+	})
+
+	validate.RegisterValidation("maxBytes", func(fl validator.FieldLevel) bool {
+		maxLen, err := strconv.Atoi(fl.Param())
+		if err != nil {
+			return false
+		}
+		return len(fl.Field().String()) <= maxLen
 	})
 
 	return validate
@@ -103,6 +112,8 @@ func getErrorMessage(fieldName string, err validator.FieldError) string {
 		return "the minimum length of " + fieldName + " is equals " + err.Param()
 	case "max":
 		return "the maximum length of " + fieldName + " is equals " + err.Param()
+	case "maxBytes":
+		return "the maximum length of " + fieldName + " is " + err.Param() + " bytes"
 	case "containsNumber":
 		return "the " + fieldName + " must contains number"
 	case "containsUppercaseLetter":

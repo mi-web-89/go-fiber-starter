@@ -8,7 +8,9 @@ import (
 	"go-fiber-starter/pkg/dtos"
 	"go-fiber-starter/pkg/fileupload"
 	"go-fiber-starter/pkg/utils"
+	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -18,9 +20,27 @@ import (
 	"gorm.io/gorm"
 )
 
+const maxProfilePictureSize int64 = 2 * 1024 * 1024
+
 type Users struct {
 	users    usersPkg.Service
 	uploader fileupload.Uploader
+}
+
+func detectImageContentType(file *multipart.FileHeader) (string, error) {
+	f, err := file.Open()
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	buffer := make([]byte, 512)
+	n, err := f.Read(buffer)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", err
+	}
+
+	return http.DetectContentType(buffer[:n]), nil
 }
 
 func (u Users) GetProfile(ctx fiber.Ctx) error {
@@ -97,11 +117,26 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 			})
 		}
 
+		if file.Size > maxProfilePictureSize {
+			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
+				Status:  "failed",
+				Message: "file too large (max 2MB)",
+			})
+		}
+
 		ext := strings.ToLower(filepath.Ext(file.Filename))
 
 		isFileValid := utils.ValidateFile(ext)
 
 		if !isFileValid {
+			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
+				Status:  "failed",
+				Message: "invalid file format",
+			})
+		}
+
+		contentType, err := detectImageContentType(file)
+		if err != nil || (contentType != "image/png" && contentType != "image/jpeg") {
 			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
 				Status:  "failed",
 				Message: "invalid file format",
