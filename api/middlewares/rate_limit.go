@@ -63,3 +63,43 @@ func (c *RateLimiterConfig) Init() fiber.Handler {
 func RateLimiter(options RateLimiterOptions) fiber.Handler {
 	return options.Init()
 }
+
+func RateLimitRouteKey(method, path string) string {
+	return method + " " + path
+}
+
+func ExplicitRateLimiter(
+	explicitLimits map[string]RateLimiterConfig,
+	method, path string,
+) fiber.Handler {
+	key := RateLimitRouteKey(method, path)
+
+	options, ok := explicitLimits[key]
+	if !ok {
+		panic("rate limiter config not found for " + key)
+	}
+
+	return RateLimiter(options)
+}
+
+func DefaultRateLimiter(explicitLimits map[string]RateLimiterConfig) fiber.Handler {
+	return (&RateLimiterConfig{
+		Next: func(c fiber.Ctx) bool {
+			endpoint := c.Endpoint()
+			if endpoint == nil {
+				return true
+			}
+
+			_, isExplicitlyLimited := explicitLimits[RateLimitRouteKey(endpoint.Method, endpoint.Path)]
+			return isExplicitlyLimited
+		},
+		KeyGenerator: func(c fiber.Ctx) string {
+			endpoint := c.Endpoint()
+			if endpoint == nil {
+				return c.IP()
+			}
+
+			return c.IP() + "|" + endpoint.Method + "|" + endpoint.Path
+		},
+	}).Init()
+}

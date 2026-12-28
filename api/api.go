@@ -16,46 +16,6 @@ import (
 	"gorm.io/gorm"
 )
 
-func rateLimitRouteKey(method, path string) string {
-	return method + " " + path
-}
-
-func explicitRateLimiter(
-	explicitLimits map[string]middlewares.RateLimiterConfig,
-	method, path string,
-) fiber.Handler {
-	key := rateLimitRouteKey(method, path)
-
-	options, ok := explicitLimits[key]
-	if !ok {
-		panic("rate limiter config not found for " + key)
-	}
-
-	return middlewares.RateLimiter(options)
-}
-
-func defaultRateLimiter(explicitLimits map[string]middlewares.RateLimiterConfig) fiber.Handler {
-	return (&middlewares.RateLimiterConfig{
-		Next: func(c fiber.Ctx) bool {
-			endpoint := c.Endpoint()
-			if endpoint == nil {
-				return true
-			}
-
-			_, isExplicitlyLimited := explicitLimits[rateLimitRouteKey(endpoint.Method, endpoint.Path)]
-			return isExplicitlyLimited
-		},
-		KeyGenerator: func(c fiber.Ctx) string {
-			endpoint := c.Endpoint()
-			if endpoint == nil {
-				return c.IP()
-			}
-
-			return c.IP() + "|" + endpoint.Method + "|" + endpoint.Path
-		},
-	}).Init()
-}
-
 func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewares.JWTConfig, corsConfig middlewares.CORSConfig, logger *zap.Logger) *fiber.App {
 	var (
 		app      = fiber.New()
@@ -69,11 +29,11 @@ func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewar
 	)
 
 	explicitRateLimits := map[string]middlewares.RateLimiterConfig{
-		rateLimitRouteKey(fiber.MethodPost, "/api/v1/auth/login"): {
+		middlewares.RateLimitRouteKey(fiber.MethodPost, "/api/v1/auth/login"): {
 			MaxLimit: 5,
 		},
-		rateLimitRouteKey(fiber.MethodGet, "/api/v1/profile"): {
-			MaxLimit: 10,
+		middlewares.RateLimitRouteKey(fiber.MethodGet, "/api/v1/profile"): {
+			MaxLimit: 50,
 		},
 	}
 
@@ -86,22 +46,29 @@ func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewar
 	app.Use(logMiddleware.Init())
 	app.Use(helmet.New())
 	app.Use(corsConfig.Init())
-	app.Use(defaultRateLimiter(explicitRateLimits))
+	app.Use(middlewares.DefaultRateLimiter(explicitRateLimits))
 
 	authRoutes := app.Group("/api/v1/auth")
 	authRoutes.Post("/register", middlewares.ValidateBody(&auth.RegisterRequest{}), authHandler.Register)
 	authRoutes.Post("/login",
-		explicitRateLimiter(explicitRateLimits, fiber.MethodPost, "/api/v1/auth/login"),
+		middlewares.ExplicitRateLimiter(explicitRateLimits, fiber.MethodPost, "/api/v1/auth/login"),
 		middlewares.ValidateBody(&auth.LoginRequest{}),
 		authHandler.Login,
 	)
 
-	userRoutes := app.Group("/api/v1", jwtMiddleware, middlewares.VerifyToken())
+	userRoutes := app.Group("/api/v1")
 	userRoutes.Get("/profile",
-		explicitRateLimiter(explicitRateLimits, fiber.MethodGet, "/api/v1/profile"),
+		middlewares.ExplicitRateLimiter(explicitRateLimits, fiber.MethodGet, "/api/v1/profile"),
+		jwtMiddleware,
+		middlewares.VerifyToken(),
 		usersHandler.GetProfile,
 	)
-	userRoutes.Patch("/profile/edit", middlewares.ValidateBody(&users.EditProfileRequest{}), usersHandler.EditProfile)
+	userRoutes.Patch("/profile/edit",
+		middlewares.ValidateBody(&users.EditProfileRequest{}),
+		jwtMiddleware,
+		middlewares.VerifyToken(),
+		usersHandler.EditProfile,
+	)
 
 	return app
 }

@@ -27,18 +27,18 @@ func testStatus(t *testing.T, app *fiber.App, method, target string) int {
 
 func TestDefaultRateLimiterSkipsExplicitRoutesAndSeparatesEndpointQuotas(t *testing.T) {
 	explicitLimits := map[string]middlewares.RateLimiterConfig{
-		rateLimitRouteKey(fiber.MethodPost, "/explicit"): {
+		middlewares.RateLimitRouteKey(fiber.MethodPost, "/explicit"): {
 			MaxLimit: 20,
 		},
 	}
 
 	app := fiber.New()
-	app.Use(defaultRateLimiter(explicitLimits))
+	app.Use(middlewares.DefaultRateLimiter(explicitLimits))
 
 	app.Get("/default-a", okHandler)
 	app.Get("/default-b", okHandler)
 	app.Post("/explicit",
-		explicitRateLimiter(explicitLimits, fiber.MethodPost, "/explicit"),
+		middlewares.ExplicitRateLimiter(explicitLimits, fiber.MethodPost, "/explicit"),
 		okHandler,
 	)
 
@@ -55,7 +55,7 @@ func TestDefaultRateLimiterSkipsExplicitRoutesAndSeparatesEndpointQuotas(t *test
 
 func TestDefaultRateLimiterSkipsUnmatchedRoutes(t *testing.T) {
 	app := fiber.New()
-	app.Use(defaultRateLimiter(nil))
+	app.Use(middlewares.DefaultRateLimiter(nil))
 	app.Get("/exists", okHandler)
 
 	for i := 0; i < 15; i++ {
@@ -68,7 +68,7 @@ func TestDefaultRateLimiterSkipsUnmatchedRoutes(t *testing.T) {
 
 func TestDefaultRateLimiterCountsFailedRequests(t *testing.T) {
 	app := fiber.New()
-	app.Use(defaultRateLimiter(nil))
+	app.Use(middlewares.DefaultRateLimiter(nil))
 	app.Post("/fail", func(c fiber.Ctx) error {
 		return c.SendStatus(fiber.StatusBadRequest)
 	})
