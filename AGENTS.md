@@ -12,7 +12,7 @@
 ## Architecture
 
 - Entrypoint: `cmd/api/main.go` delegates to `run() int` (`os.Exit(run())`). Keep this shape so defers (`logger.Sync()`, context stop/cancel) run before exit.
-- Wiring and routes live in `api/api.go` (`NewApp(repository, cloudinary, jwtConfig, logger)`): `/api/v1/auth/register`, `/api/v1/auth/login`, JWT-protected `GET /api/v1/profile` and `PATCH /api/v1/profile/edit` (multipart, optional `file`).
+- Wiring and routes live in `api/api.go` (`NewApp(repository, cloudinary, jwtConfig, corsConfig, logger)`): `/api/v1/auth/register`, `/api/v1/auth/login`, JWT-protected `GET /api/v1/profile` and `PATCH /api/v1/profile/edit` (multipart, optional `file`). CORS middleware lives in `api/middlewares/cors.go` (`CORSConfig.Init`). Route limits use `middlewares.RateLimiter(middlewares.RateLimiterOptions{...})`; omitted/non-positive expiration defaults to one minute, omitted message uses a generic default, and a non-positive max falls back to 10. Login uses a 5-per-minute limit.
 - Domain packages live in `modules/auth` and `modules/users`; shared helpers in `pkg/`; GORM models in `db/models`; DB setup in `db/drivers/postgres.go`.
 - `pkg/ai` (OpenRouter) and `pkg/rajaongkir` are not wired to any route yet.
 - `User` is duplicated in `modules/auth/auth.go`, `modules/users/users.go`, and `db/models/user.go` (fields already differ). Keep them in sync when changing user fields; also update sqlmock `WithArgs` expectations in `modules/auth/register_test.go` (currently 13 INSERT args including `profile_picture_id`).
@@ -23,7 +23,7 @@
 ## Config and database quirks
 
 - `utils.GetConfig` reads `.env` once (cached) when `APP_MODE != "production"` (file must exist); when `APP_MODE=production`, it reads OS env only.
-- Startup `validateConfig` requires `PORT`, DB vars, `JWT_SECRET_KEY` (>=32 chars), positive `JWT_EXPIRE_DURATION`, `CLOUDINARY_URL`, and `CORS_ALLOWED_ORIGINS` (comma-separated). Login is rate-limited to 5 req/min per IP; profile uploads are capped at 2 MB and content-sniffed as PNG/JPEG.
+- Startup `validateConfig` requires `PORT`, DB vars, `JWT_SECRET_KEY` (>=32 chars), positive `JWT_EXPIRE_DURATION`, `CLOUDINARY_URL`, and `CORS_ALLOWED_ORIGINS` (comma-separated via `utils.GetConfigList`, at least one origin after trimming). Login is rate-limited to 5 req/min per IP; profile uploads are capped at 2 MB and content-sniffed as PNG/JPEG.
 - Startup runs `AutoMigrate` (`drivers.MigrateDB`). PostgreSQL enum types must be seeded first with `cmd/seed/role.go`; `db/models.Role.Scan` handles `nil`, `[]byte`, and `string`.
 - GORM uses `TranslateError: true`, so duplicate username/email errors map to `gorm.ErrDuplicatedKey` and handlers return HTTP 409.
 - JWT expiry (`JWT_EXPIRE_DURATION`) is in minutes. `Login` returns the raw token string as response `data`.

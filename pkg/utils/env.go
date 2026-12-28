@@ -3,6 +3,7 @@ package utils
 import (
 	"log"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/spf13/viper"
@@ -27,4 +28,17 @@ func GetConfig(key string) string {
 	configOnce.Do(loadConfig)
 
 	return viper.GetString(key)
+}
+
+func GetConfigList(key string) []string {
+	values := make([]string, 0)
+
+	for _, value := range strings.Split(GetConfig(key), ",") {
+		value = strings.TrimSpace(value)
+		if value != "" {
+			values = append(values, value)
+		}
+	}
+
+	return values
 }

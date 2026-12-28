@@ -55,6 +55,10 @@ func run() int {
 		ExpiresDuration: expireDuration,
 	}
 
+	corsConfig := middlewares.CORSConfig{
+		AllowedOrigins: utils.GetConfigList(constant.CORS_ALLOWED_ORIGINS),
+	}
+
 	logger, err := zap.NewProduction()
 	if err != nil {
 		log.Fatalf("failed to initialize logger: %v\n", err)
@@ -70,7 +74,7 @@ func run() int {
 	repository := dbConfig.InitDB()
 	drivers.MigrateDB(repository)
 
-	app := api.NewApp(repository, cloudinary, jwtConfig, logger)
+	app := api.NewApp(repository, cloudinary, jwtConfig, corsConfig, logger)
 
 	appPort := fmt.Sprintf(":%s", utils.GetConfig(constant.PORT))
 
@@ -133,6 +137,10 @@ func validateConfig() error {
 
 	if len(utils.GetConfig(constant.JWT_SECRET_KEY)) < 32 {
 		return errors.New("JWT_SECRET_KEY must be at least 32 characters")
+	}
+
+	if len(utils.GetConfigList(constant.CORS_ALLOWED_ORIGINS)) == 0 {
+		return errors.New("CORS_ALLOWED_ORIGINS must contain at least one origin")
 	}
 
 	port, err := strconv.Atoi(utils.GetConfig(constant.PORT))

@@ -65,6 +65,20 @@ func TestValidateConfig(t *testing.T) {
 			},
 			wantErr: "JWT_EXPIRE_DURATION must be a positive integer",
 		},
+		{
+			name: "CORS origins only whitespace",
+			setup: func(t *testing.T) {
+				t.Setenv("CORS_ALLOWED_ORIGINS", "   ")
+			},
+			wantErr: "CORS_ALLOWED_ORIGINS is required",
+		},
+		{
+			name: "CORS origins only commas",
+			setup: func(t *testing.T) {
+				t.Setenv("CORS_ALLOWED_ORIGINS", " , , ")
+			},
+			wantErr: "CORS_ALLOWED_ORIGINS must contain at least one origin",
+		},
 	}
 
 	for _, tt := range tests {
