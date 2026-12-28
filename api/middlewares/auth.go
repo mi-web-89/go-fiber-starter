@@ -3,31 +3,19 @@ package middlewares
 import (
 	"errors"
 	"go-fiber-starter/db/models"
+	appjwt "go-fiber-starter/pkg/jwt"
 	"net/http"
-	"time"
 
 	jwtware "github.com/gofiber/contrib/v3/jwt"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/extractors"
-	"github.com/golang-jwt/jwt/v5"
 )
 
-type JWTCustomClaims struct {
-	ID   int         `json:"id"`
-	Role models.Role `json:"role"`
-	jwt.RegisteredClaims
-}
-
-type JWTConfig struct {
-	SecretKey       string
-	ExpiresDuration int
-}
-
-func (jwtCfg *JWTConfig) Init() fiber.Handler {
+func JWTAuth(cfg appjwt.Config) fiber.Handler {
 	return jwtware.New(jwtware.Config{
-		SigningKey:   jwtware.SigningKey{Key: []byte(jwtCfg.SecretKey)},
+		SigningKey:   jwtware.SigningKey{Key: []byte(cfg.SecretKey)},
 		ErrorHandler: jwtError,
-		Claims:       &JWTCustomClaims{},
+		Claims:       &appjwt.Claims{},
 		Extractor:    extractors.FromAuthHeader("Bearer"),
 	})
 }
@@ -41,33 +29,13 @@ func jwtError(c fiber.Ctx, err error) error {
 		JSON(fiber.Map{"status": "error", "message": "Invalid or expired JWT", "data": nil})
 }
 
-func (jwtCfg *JWTConfig) GenerateToken(userID int, role models.Role) (string, error) {
-	expire := jwt.NewNumericDate(time.Now().Local().Add(time.Minute * time.Duration(int64(jwtCfg.ExpiresDuration))))
-
-	claims := &JWTCustomClaims{
-		ID:        userID,
-		ExpiresAt: expire,
-		Role:      role,
-	}
-
-	rawToken := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-
-	token, err := rawToken.SignedString([]byte(jwtCfg.SecretKey))
-
-	if err != nil {
-		return "", err
-	}
-
-	return token, nil
-}
-
-func GetUser(c fiber.Ctx) (*JWTCustomClaims, error) {
+func GetUser(c fiber.Ctx) (*appjwt.Claims, error) {
 	token := jwtware.FromContext(c)
 	if token == nil {
 		return nil, errors.New("invalid token")
 	}
 
-	claims, ok := token.Claims.(*JWTCustomClaims)
+	claims, ok := token.Claims.(*appjwt.Claims)
 	if !ok {
 		return nil, errors.New("invalid claims")
 	}

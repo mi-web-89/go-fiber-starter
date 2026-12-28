@@ -6,6 +6,7 @@ import (
 	"go-fiber-starter/modules/auth"
 	"go-fiber-starter/modules/users"
 	"go-fiber-starter/pkg/fileupload"
+	appjwt "go-fiber-starter/pkg/jwt"
 
 	"github.com/cloudinary/cloudinary-go/v2"
 	"github.com/gofiber/fiber/v3"
@@ -16,7 +17,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewares.JWTConfig, corsConfig middlewares.CORSConfig, logger *zap.Logger) *fiber.App {
+func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig appjwt.Config, corsConfig middlewares.CORSConfig, logger *zap.Logger) *fiber.App {
 	var (
 		app      = fiber.New()
 		uploader = fileupload.InitUploader(cld)
@@ -41,7 +42,7 @@ func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig middlewar
 		Logger: logger,
 	}}
 
-	jwtMiddleware := jwtConfig.Init()
+	jwtMiddleware := middlewares.JWTAuth(jwtConfig)
 
 	app.Use(logMiddleware.Init())
 	app.Use(helmet.New())

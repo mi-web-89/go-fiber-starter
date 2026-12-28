@@ -9,6 +9,7 @@ import (
 	"go-fiber-starter/db/drivers"
 	"go-fiber-starter/pkg/constant"
 	"go-fiber-starter/pkg/fileupload"
+	appjwt "go-fiber-starter/pkg/jwt"
 	"go-fiber-starter/pkg/utils"
 	"log"
 	"net/http"
@@ -50,7 +51,7 @@ func run() int {
 		log.Fatalf("error when parsing expire duration: %v\n", err)
 	}
 
-	jwtConfig := middlewares.JWTConfig{
+	jwtConfig := appjwt.Config{
 		SecretKey:       utils.GetConfig(constant.JWT_SECRET_KEY),
 		ExpiresDuration: expireDuration,
 	}

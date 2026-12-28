@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"errors"
-	"go-fiber-starter/api/middlewares"
 	"go-fiber-starter/db/models"
 	"go-fiber-starter/modules/auth"
 	"go-fiber-starter/pkg/dtos"
+	appjwt "go-fiber-starter/pkg/jwt"
 	"go-fiber-starter/pkg/utils"
 	"net/http"
 
@@ -16,7 +16,7 @@ import (
 
 type Auth struct {
 	auth      auth.Service
-	jwtConfig middlewares.JWTConfig
+	jwtConfig appjwt.Config
 	logger    *zap.Logger
 }
 
@@ -116,7 +116,7 @@ func (a Auth) Login(ctx fiber.Ctx) error {
 	})
 }
 
-func NewAuth(auth auth.Service, jwtConfig middlewares.JWTConfig, logger *zap.Logger) Auth {
+func NewAuth(auth auth.Service, jwtConfig appjwt.Config, logger *zap.Logger) Auth {
 	authHandler := Auth{
 		auth:      auth,
 		jwtConfig: jwtConfig,
