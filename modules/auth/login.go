@@ -18,6 +18,10 @@ type login struct {
 func (l login) Login(ctx context.Context, req *LoginRequest) (User, error) {
 	user := new(User)
 
+	if len(req.Password) > 72 {
+		return User{}, ErrInvalidCredentials
+	}
+
 	err := l.repository.WithContext(ctx).First(user, "email = ?", req.Email).Error
 
 	if err != nil {

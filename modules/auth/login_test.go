@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"regexp"
+	"strings"
 	"testing"
 
 	"go-fiber-starter/pkg/utils"
@@ -51,6 +52,19 @@ func TestLogin_UserNotFound(t *testing.T) {
 
 	_, err := l.Login(context.Background(), req)
 	require.ErrorIs(t, err, ErrInvalidCredentials)
+}
+
+func TestLogin_PasswordTooLong(t *testing.T) {
+	gormDB, mock := setupMockDB(t)
+	l := login{repository: gormDB}
+	req := &LoginRequest{
+		Email:    "test@example.com",
+		Password: strings.Repeat("a", 73),
+	}
+
+	_, err := l.Login(context.Background(), req)
+	require.ErrorIs(t, err, ErrInvalidCredentials)
+	require.NoError(t, mock.ExpectationsWereMet())
 }
 
 func TestLogin_WrongPassword(t *testing.T) {
