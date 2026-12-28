@@ -6,6 +6,7 @@ package auth
 
 import (
 	"context"
+	"go-fiber-starter/db/models"
 	"go-fiber-starter/modules/auth"
 
 	mock "github.com/stretchr/testify/mock"
@@ -39,22 +40,22 @@ func (_m *MockService) EXPECT() *MockService_Expecter {
 }
 
 // Login provides a mock function for the type MockService
-func (_mock *MockService) Login(ctx context.Context, req *auth.LoginRequest) (auth.User, error) {
+func (_mock *MockService) Login(ctx context.Context, req *auth.LoginRequest) (models.User, error) {
 	ret := _mock.Called(ctx, req)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Login")
 	}
 
-	var r0 auth.User
+	var r0 models.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.LoginRequest) (auth.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.LoginRequest) (models.User, error)); ok {
 		return returnFunc(ctx, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.LoginRequest) auth.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.LoginRequest) models.User); ok {
 		r0 = returnFunc(ctx, req)
 	} else {
-		r0 = ret.Get(0).(auth.User)
+		r0 = ret.Get(0).(models.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *auth.LoginRequest) error); ok {
 		r1 = returnFunc(ctx, req)
@@ -94,33 +95,33 @@ func (_c *MockService_Login_Call) Run(run func(ctx context.Context, req *auth.Lo
 	return _c
 }
 
-func (_c *MockService_Login_Call) Return(user auth.User, err error) *MockService_Login_Call {
+func (_c *MockService_Login_Call) Return(user models.User, err error) *MockService_Login_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockService_Login_Call) RunAndReturn(run func(ctx context.Context, req *auth.LoginRequest) (auth.User, error)) *MockService_Login_Call {
+func (_c *MockService_Login_Call) RunAndReturn(run func(ctx context.Context, req *auth.LoginRequest) (models.User, error)) *MockService_Login_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Register provides a mock function for the type MockService
-func (_mock *MockService) Register(ctx context.Context, req *auth.RegisterRequest) (auth.User, error) {
+func (_mock *MockService) Register(ctx context.Context, req *auth.RegisterRequest) (models.User, error) {
 	ret := _mock.Called(ctx, req)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Register")
 	}
 
-	var r0 auth.User
+	var r0 models.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.RegisterRequest) (auth.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.RegisterRequest) (models.User, error)); ok {
 		return returnFunc(ctx, req)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.RegisterRequest) auth.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *auth.RegisterRequest) models.User); ok {
 		r0 = returnFunc(ctx, req)
 	} else {
-		r0 = ret.Get(0).(auth.User)
+		r0 = ret.Get(0).(models.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *auth.RegisterRequest) error); ok {
 		r1 = returnFunc(ctx, req)
@@ -160,12 +161,12 @@ func (_c *MockService_Register_Call) Run(run func(ctx context.Context, req *auth
 	return _c
 }
 
-func (_c *MockService_Register_Call) Return(user auth.User, err error) *MockService_Register_Call {
+func (_c *MockService_Register_Call) Return(user models.User, err error) *MockService_Register_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockService_Register_Call) RunAndReturn(run func(ctx context.Context, req *auth.RegisterRequest) (auth.User, error)) *MockService_Register_Call {
+func (_c *MockService_Register_Call) RunAndReturn(run func(ctx context.Context, req *auth.RegisterRequest) (models.User, error)) *MockService_Register_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -12,11 +12,11 @@ type register struct {
 	repository *gorm.DB
 }
 
-func (r register) Register(ctx context.Context, req *RegisterRequest) (User, error) {
+func (r register) Register(ctx context.Context, req *RegisterRequest) (models.User, error) {
 	password, err := utils.GeneratePassword(req.Password)
 
 	if err != nil {
-		return User{}, err
+		return models.User{}, err
 	}
 
 	user := models.User{
@@ -33,22 +33,8 @@ func (r register) Register(ctx context.Context, req *RegisterRequest) (User, err
 	result := r.repository.WithContext(ctx).Create(&user)
 
 	if err := result.Error; err != nil {
-		return User{}, err
+		return models.User{}, err
 	}
 
-	return User{
-		ID:             user.ID,
-		Username:       user.Username,
-		Email:          user.Email,
-		Password:       user.Password,
-		Address:        user.Address,
-		ProvinceID:     user.ProvinceID,
-		CityID:         user.CityID,
-		DistrictID:     user.DistrictID,
-		ProfilePicture: user.ProfilePicture,
-		Role:           string(user.Role),
-		CreatedAt:      user.CreatedAt,
-		UpdatedAt:      user.UpdatedAt,
-		DeletedAt:      user.DeletedAt,
-	}, nil
+	return user, nil
 }

@@ -2,13 +2,14 @@ package users
 
 import (
 	"context"
+	"go-fiber-starter/db/models"
 
 	"gorm.io/gorm"
 )
 
 type Service interface {
-	GetProfile(ctx context.Context, userID uint) (User, error)
-	Update(ctx context.Context, editReq *EditProfileRequest, id uint) (User, error)
+	GetProfile(ctx context.Context, userID uint) (models.User, error)
+	Update(ctx context.Context, editReq *EditProfileRequest, id uint) (models.User, error)
 }
 
 type service struct {

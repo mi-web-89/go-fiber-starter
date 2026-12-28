@@ -2,13 +2,14 @@ package auth
 
 import (
 	"context"
+	"go-fiber-starter/db/models"
 
 	"gorm.io/gorm"
 )
 
 type Service interface {
-	Register(ctx context.Context, req *RegisterRequest) (User, error)
-	Login(ctx context.Context, req *LoginRequest) (User, error)
+	Register(ctx context.Context, req *RegisterRequest) (models.User, error)
+	Login(ctx context.Context, req *LoginRequest) (models.User, error)
 }
 
 type service struct {

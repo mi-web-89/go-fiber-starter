@@ -3,7 +3,8 @@ package handlers
 import (
 	"errors"
 	"go-fiber-starter/api/middlewares"
-	usersPkg "go-fiber-starter/modules/users"
+	"go-fiber-starter/db/models"
+	"go-fiber-starter/modules/users"
 	"go-fiber-starter/pkg/constant"
 	"go-fiber-starter/pkg/dtos"
 	"go-fiber-starter/pkg/fileupload"
@@ -23,7 +24,7 @@ import (
 const maxProfilePictureSize int64 = 2 * 1024 * 1024
 
 type Users struct {
-	users    usersPkg.Service
+	users    users.Service
 	uploader fileupload.Uploader
 }
 
@@ -62,10 +63,94 @@ func (u Users) GetProfile(ctx fiber.Ctx) error {
 		})
 	}
 
-	return ctx.Status(http.StatusOK).JSON(dtos.Response[usersPkg.User]{
+	return ctx.Status(http.StatusOK).JSON(dtos.Response[models.User]{
 		Status:  "success",
 		Message: "user data",
 		Data:    user,
+	})
+}
+
+type profilePictureError struct {
+	status  int
+	message string
+}
+
+func (u Users) prepareProfilePicture(
+	ctx fiber.Ctx,
+	editReq *users.EditProfileRequest,
+	userRecord models.User,
+) (previousPictureID, uploadedPictureID string, responseErr *profilePictureError) {
+	file, err := ctx.FormFile("file")
+	if file == nil {
+		editReq.ProfilePicture = userRecord.ProfilePicture
+		editReq.ProfilePictureID = userRecord.ProfilePictureID
+		return "", "", nil
+	}
+
+	if err != nil {
+		return "", "", &profilePictureError{
+			status:  http.StatusUnprocessableEntity,
+			message: "file not found",
+		}
+	}
+
+	if file.Size > maxProfilePictureSize {
+		return "", "", &profilePictureError{
+			status:  http.StatusUnprocessableEntity,
+			message: "file too large (max 2MB)",
+		}
+	}
+
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if !utils.ValidateFile(ext) {
+		return "", "", &profilePictureError{
+			status:  http.StatusUnprocessableEntity,
+			message: "invalid file format",
+		}
+	}
+
+	contentType, err := detectImageContentType(file)
+	if err != nil || (contentType != "image/png" && contentType != "image/jpeg") {
+		return "", "", &profilePictureError{
+			status:  http.StatusUnprocessableEntity,
+			message: "invalid file format",
+		}
+	}
+
+	resp, err := u.uploader.UploadFile(ctx.Context(), file, uploader.UploadParams{})
+	if err != nil {
+		return "", "", &profilePictureError{
+			status:  http.StatusInternalServerError,
+			message: "upload failed",
+		}
+	}
+
+	editReq.ProfilePicture = resp.SecureURL
+	editReq.ProfilePictureID = resp.PublicID
+	return userRecord.ProfilePictureID, resp.PublicID, nil
+}
+
+func (u Users) deleteProfilePicture(ctx fiber.Ctx, pictureID, pictureDescription string) {
+	if pictureID == "" {
+		return
+	}
+
+	if _, err := u.uploader.DeleteFile(ctx.Context(), pictureID, constant.RESOURCE_IMAGE, uploader.UploadParams{}); err != nil {
+		log.Printf("failed to delete %s profile picture %s: %v", pictureDescription, pictureID, err)
+	}
+}
+
+func editProfileUpdateError(ctx fiber.Ctx, err error) error {
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
+			Status:  "failed",
+			Message: "username or email already registered",
+		})
+	}
+
+	return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
+		Status:  "failed",
+		Message: utils.GetErrorMessage(err),
 	})
 }
 
@@ -79,7 +164,7 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 		})
 	}
 
-	editReq := new(usersPkg.EditProfileRequest)
+	editReq := new(users.EditProfileRequest)
 
 	if err := ctx.Bind().All(editReq); err != nil {
 		return ctx.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
@@ -105,98 +190,31 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 		})
 	}
 
-	file, err := ctx.FormFile("file")
-
-	var previousPictureID, uploadedPictureID string
-
-	if file != nil {
-		if err != nil {
-			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "file not found",
-			})
-		}
-
-		if file.Size > maxProfilePictureSize {
-			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "file too large (max 2MB)",
-			})
-		}
-
-		ext := strings.ToLower(filepath.Ext(file.Filename))
-
-		isFileValid := utils.ValidateFile(ext)
-
-		if !isFileValid {
-			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "invalid file format",
-			})
-		}
-
-		contentType, err := detectImageContentType(file)
-		if err != nil || (contentType != "image/png" && contentType != "image/jpeg") {
-			return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "invalid file format",
-			})
-		}
-
-		resp, err := u.uploader.UploadFile(ctx.Context(), file, uploader.UploadParams{})
-
-		if err != nil {
-			return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "upload failed",
-			})
-		}
-
-		editReq.ProfilePicture = resp.SecureURL
-		editReq.ProfilePictureID = resp.PublicID
-		previousPictureID = userRecord.ProfilePictureID
-		uploadedPictureID = resp.PublicID
-	} else {
-		editReq.ProfilePicture = userRecord.ProfilePicture
-		editReq.ProfilePictureID = userRecord.ProfilePictureID
+	previousPictureID, uploadedPictureID, pictureErr := u.prepareProfilePicture(ctx, editReq, userRecord)
+	if pictureErr != nil {
+		return ctx.Status(pictureErr.status).JSON(dtos.Response[any]{
+			Status:  "failed",
+			Message: pictureErr.message,
+		})
 	}
 
 	user, err := u.users.Update(ctx.Context(), editReq, uint(userID))
 
 	if err != nil {
-		if uploadedPictureID != "" {
-			if _, delErr := u.uploader.DeleteFile(ctx.Context(), uploadedPictureID, constant.RESOURCE_IMAGE, uploader.UploadParams{}); delErr != nil {
-				log.Printf("failed to delete newly uploaded profile picture %s: %v", uploadedPictureID, delErr)
-			}
-		}
-
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "username or email already registered",
-			})
-		}
-
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: utils.GetErrorMessage(err),
-		})
+		u.deleteProfilePicture(ctx, uploadedPictureID, "newly uploaded")
+		return editProfileUpdateError(ctx, err)
 	}
 
-	if previousPictureID != "" {
-		if _, delErr := u.uploader.DeleteFile(ctx.Context(), previousPictureID, constant.RESOURCE_IMAGE, uploader.UploadParams{}); delErr != nil {
-			log.Printf("failed to delete old profile picture %s: %v", previousPictureID, delErr)
-		}
-	}
+	u.deleteProfilePicture(ctx, previousPictureID, "old")
 
-	return ctx.Status(http.StatusOK).JSON(dtos.Response[usersPkg.User]{
+	return ctx.Status(http.StatusOK).JSON(dtos.Response[models.User]{
 		Status:  "success",
 		Message: "profile updated",
 		Data:    user,
 	})
 }
 
-func NewUsers(users usersPkg.Service, uploader fileupload.Uploader) Users {
+func NewUsers(users users.Service, uploader fileupload.Uploader) Users {
 	usersHandler := Users{
 		users:    users,
 		uploader: uploader,

@@ -6,6 +6,7 @@ package users
 
 import (
 	"context"
+	"go-fiber-starter/db/models"
 	"go-fiber-starter/modules/users"
 
 	mock "github.com/stretchr/testify/mock"
@@ -39,22 +40,22 @@ func (_m *MockService) EXPECT() *MockService_Expecter {
 }
 
 // GetProfile provides a mock function for the type MockService
-func (_mock *MockService) GetProfile(ctx context.Context, userID uint) (users.User, error) {
+func (_mock *MockService) GetProfile(ctx context.Context, userID uint) (models.User, error) {
 	ret := _mock.Called(ctx, userID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetProfile")
 	}
 
-	var r0 users.User
+	var r0 models.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (users.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) (models.User, error)); ok {
 		return returnFunc(ctx, userID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) users.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint) models.User); ok {
 		r0 = returnFunc(ctx, userID)
 	} else {
-		r0 = ret.Get(0).(users.User)
+		r0 = ret.Get(0).(models.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, uint) error); ok {
 		r1 = returnFunc(ctx, userID)
@@ -94,33 +95,33 @@ func (_c *MockService_GetProfile_Call) Run(run func(ctx context.Context, userID 
 	return _c
 }
 
-func (_c *MockService_GetProfile_Call) Return(user users.User, err error) *MockService_GetProfile_Call {
+func (_c *MockService_GetProfile_Call) Return(user models.User, err error) *MockService_GetProfile_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockService_GetProfile_Call) RunAndReturn(run func(ctx context.Context, userID uint) (users.User, error)) *MockService_GetProfile_Call {
+func (_c *MockService_GetProfile_Call) RunAndReturn(run func(ctx context.Context, userID uint) (models.User, error)) *MockService_GetProfile_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Update provides a mock function for the type MockService
-func (_mock *MockService) Update(ctx context.Context, editReq *users.EditProfileRequest, id uint) (users.User, error) {
+func (_mock *MockService) Update(ctx context.Context, editReq *users.EditProfileRequest, id uint) (models.User, error) {
 	ret := _mock.Called(ctx, editReq, id)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Update")
 	}
 
-	var r0 users.User
+	var r0 models.User
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *users.EditProfileRequest, uint) (users.User, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *users.EditProfileRequest, uint) (models.User, error)); ok {
 		return returnFunc(ctx, editReq, id)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *users.EditProfileRequest, uint) users.User); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *users.EditProfileRequest, uint) models.User); ok {
 		r0 = returnFunc(ctx, editReq, id)
 	} else {
-		r0 = ret.Get(0).(users.User)
+		r0 = ret.Get(0).(models.User)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *users.EditProfileRequest, uint) error); ok {
 		r1 = returnFunc(ctx, editReq, id)
@@ -166,12 +167,12 @@ func (_c *MockService_Update_Call) Run(run func(ctx context.Context, editReq *us
 	return _c
 }
 
-func (_c *MockService_Update_Call) Return(user users.User, err error) *MockService_Update_Call {
+func (_c *MockService_Update_Call) Return(user models.User, err error) *MockService_Update_Call {
 	_c.Call.Return(user, err)
 	return _c
 }
 
-func (_c *MockService_Update_Call) RunAndReturn(run func(ctx context.Context, editReq *users.EditProfileRequest, id uint) (users.User, error)) *MockService_Update_Call {
+func (_c *MockService_Update_Call) RunAndReturn(run func(ctx context.Context, editReq *users.EditProfileRequest, id uint) (models.User, error)) *MockService_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }

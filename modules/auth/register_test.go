@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"testing"
 
+	"go-fiber-starter/db/models"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/postgres"
@@ -56,7 +58,7 @@ func TestRegister_Success(t *testing.T) {
 	require.Equal(t, uint(1), user.ProvinceID)
 	require.Equal(t, uint(2), user.CityID)
 	require.Equal(t, uint(3), user.DistrictID)
-	require.Equal(t, "user", user.Role)
+	require.Equal(t, models.Enduser, user.Role)
 }
 
 func TestRegister_ErrorOnInsert(t *testing.T) {

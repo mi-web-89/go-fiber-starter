@@ -24,12 +24,10 @@ template-schema: "{{.Template}}.schema.json"
 packages:
   go-fiber-starter/modules/users:
     interfaces:
-      Repository:
       Service:
 
   go-fiber-starter/modules/auth:
     interfaces:
-      Repository:
       Service:
 
   # add additional packages here

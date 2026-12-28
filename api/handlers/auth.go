@@ -56,7 +56,7 @@ func (a Auth) Register(ctx fiber.Ctx) error {
 		})
 	}
 
-	return ctx.Status(http.StatusCreated).JSON(dtos.Response[auth.User]{
+	return ctx.Status(http.StatusCreated).JSON(dtos.Response[models.User]{
 		Status:  "success",
 		Message: "user registered",
 		Data:    user,
@@ -100,7 +100,7 @@ func (a Auth) Login(ctx fiber.Ctx) error {
 		})
 	}
 
-	token, err := a.jwtConfig.GenerateToken(int(user.ID), models.Role(user.Role))
+	token, err := a.jwtConfig.GenerateToken(int(user.ID), user.Role)
 
 	if err != nil {
 		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{

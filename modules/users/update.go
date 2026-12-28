@@ -12,7 +12,7 @@ type update struct {
 	get
 }
 
-func (u update) Update(ctx context.Context, editReq *EditProfileRequest, id uint) (User, error) {
+func (u update) Update(ctx context.Context, editReq *EditProfileRequest, id uint) (models.User, error) {
 	user := models.User{
 		Username:         editReq.Username,
 		Email:            editReq.Email,
@@ -24,13 +24,13 @@ func (u update) Update(ctx context.Context, editReq *EditProfileRequest, id uint
 	result := u.repository.WithContext(ctx).Where("id = ?", id).Updates(&user)
 
 	if err := result.Error; err != nil {
-		return User{}, err
+		return models.User{}, err
 	}
 
 	record, err := u.get.GetProfile(ctx, id)
 
 	if err != nil {
-		return User{}, err
+		return models.User{}, err
 	}
 
 	return record, nil
