@@ -18,6 +18,7 @@ import (
 
 	"github.com/cloudinary/cloudinary-go/v2/api/uploader"
 	"github.com/gofiber/fiber/v3"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -26,6 +27,7 @@ const maxProfilePictureSize int64 = 2 * 1024 * 1024
 type Users struct {
 	users    users.Service
 	uploader fileupload.Uploader
+	logger   *zap.Logger
 }
 
 func detectImageContentType(file *multipart.FileHeader) (string, error) {
@@ -152,9 +154,10 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 
 	editReq, ok := middlewares.GetValidatedBody[users.EditProfileRequest](ctx)
 	if !ok {
-		return ctx.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
+		u.logger.Error("edit profile failed", zap.String("error", "validated body missing"))
+		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
 			Status:  "failed",
-			Message: "invalid request body",
+			Message: "internal server error",
 		})
 	}
 

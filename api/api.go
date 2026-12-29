@@ -50,10 +50,10 @@ func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig appjwt.Co
 	app.Use(middlewares.DefaultRateLimiter(explicitRateLimits))
 
 	authRoutes := app.Group("/api/v1/auth")
-	authRoutes.Post("/register", middlewares.ValidateBody(&auth.RegisterRequest{}), authHandler.Register)
+	authRoutes.Post("/register", middlewares.ValidateBody[auth.RegisterRequest](), authHandler.Register)
 	authRoutes.Post("/login",
 		middlewares.ExplicitRateLimiter(explicitRateLimits, fiber.MethodPost, "/api/v1/auth/login"),
-		middlewares.ValidateBody(&auth.LoginRequest{}),
+		middlewares.ValidateBody[auth.LoginRequest](),
 		authHandler.Login,
 	)
 
@@ -65,9 +65,9 @@ func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig appjwt.Co
 		usersHandler.GetProfile,
 	)
 	userRoutes.Patch("/profile/edit",
-		middlewares.ValidateBody(&users.EditProfileRequest{}),
 		jwtMiddleware,
 		middlewares.VerifyToken(),
+		middlewares.ValidateBody[users.EditProfileRequest](),
 		usersHandler.EditProfile,
 	)
 

@@ -3,12 +3,15 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"go-fiber-starter/api/middlewares"
+	appjwt "go-fiber-starter/pkg/jwt"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 func okHandler(c fiber.Ctx) error {
@@ -77,4 +80,54 @@ func TestDefaultRateLimiterCountsFailedRequests(t *testing.T) {
 		require.Equal(t, fiber.StatusBadRequest, testStatus(t, app, http.MethodPost, "/fail"))
 	}
 	require.Equal(t, fiber.StatusTooManyRequests, testStatus(t, app, http.MethodPost, "/fail"))
+}
+
+func TestEditProfileAuthenticatesBeforeBodyValidation(t *testing.T) {
+	app := NewApp(
+		nil,
+		nil,
+		appjwt.Config{
+			SecretKey:       "test-secret-key-at-least-32-bytes-long",
+			ExpiresDuration: 60,
+		},
+		middlewares.CORSConfig{AllowedOrigins: []string{"http://localhost:3000"}},
+		zap.NewNop(),
+	)
+
+	cases := []struct {
+		name       string
+		authHeader string
+		wantStatus int
+	}{
+		{
+			name:       "missing token",
+			authHeader: "",
+			wantStatus: fiber.StatusUnauthorized,
+		},
+		{
+			name:       "invalid token",
+			authHeader: "Bearer invalid",
+			wantStatus: fiber.StatusUnauthorized,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(
+				http.MethodPatch,
+				"/api/v1/profile/edit",
+				strings.NewReader("username=&email=not-an-email&address="),
+			)
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			if tc.authHeader != "" {
+				req.Header.Set("Authorization", tc.authHeader)
+			}
+
+			resp, err := app.Test(req)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+
+			require.Equal(t, tc.wantStatus, resp.StatusCode)
+		})
+	}
 }

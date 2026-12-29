@@ -24,9 +24,10 @@ type Auth struct {
 func (a Auth) Register(ctx fiber.Ctx) error {
 	registerReq, ok := middlewares.GetValidatedBody[auth.RegisterRequest](ctx)
 	if !ok {
-		return ctx.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
+		a.logger.Error("register failed", zap.String("error", "validated body missing"))
+		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
 			Status:  "failed",
-			Message: "invalid request body",
+			Message: "internal server error",
 		})
 	}
 
@@ -58,9 +59,10 @@ func (a Auth) Register(ctx fiber.Ctx) error {
 func (a Auth) Login(ctx fiber.Ctx) error {
 	loginReq, ok := middlewares.GetValidatedBody[auth.LoginRequest](ctx)
 	if !ok {
-		return ctx.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
+		a.logger.Error("login failed", zap.String("error", "validated body missing"))
+		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
 			Status:  "failed",
-			Message: "invalid request body",
+			Message: "internal server error",
 		})
 	}
 
