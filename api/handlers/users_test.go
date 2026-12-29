@@ -18,10 +18,11 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 func newEditProfileTestApp(svc users.Service, withValidation bool) *fiber.App {
-	handler := handlers.NewUsers(svc, nil)
+	handler := handlers.NewUsers(svc, nil, zap.NewNop())
 	cfg := testJWTConfig()
 	app := fiber.New()
 	if withValidation {

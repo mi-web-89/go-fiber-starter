@@ -2,10 +2,9 @@ package handlers
 
 import (
 	"errors"
+	"go-fiber-starter/api/helpers"
 	"go-fiber-starter/api/middlewares"
-	"go-fiber-starter/db/models"
 	"go-fiber-starter/modules/auth"
-	"go-fiber-starter/pkg/dtos"
 	appjwt "go-fiber-starter/pkg/jwt"
 	"go-fiber-starter/pkg/utils"
 	"net/http"
@@ -25,45 +24,29 @@ func (a Auth) Register(ctx fiber.Ctx) error {
 	registerReq, ok := middlewares.GetValidatedBody[auth.RegisterRequest](ctx)
 	if !ok {
 		a.logger.Error("register failed", zap.String("error", "validated body missing"))
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "internal server error",
-		})
+		return helpers.ResError(ctx, http.StatusInternalServerError, "internal server error")
 	}
 
 	user, err := a.auth.Register(ctx.Context(), registerReq)
 
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "username or email already registered",
-			})
+			return helpers.ResError(ctx, http.StatusConflict, "username or email already registered")
 		}
 
 		a.logger.Error("register failed", zap.Error(err))
 
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: utils.GetErrorMessage(err),
-		})
+		return helpers.ResError(ctx, http.StatusInternalServerError, utils.GetErrorMessage(err))
 	}
 
-	return ctx.Status(http.StatusCreated).JSON(dtos.Response[models.User]{
-		Status:  "success",
-		Message: "user registered",
-		Data:    user,
-	})
+	return helpers.ResCreated(ctx, "user registered", user)
 }
 
 func (a Auth) Login(ctx fiber.Ctx) error {
 	loginReq, ok := middlewares.GetValidatedBody[auth.LoginRequest](ctx)
 	if !ok {
 		a.logger.Error("login failed", zap.String("error", "validated body missing"))
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "internal server error",
-		})
+		return helpers.ResError(ctx, http.StatusInternalServerError, "internal server error")
 	}
 
 	user, err := a.auth.Login(ctx.Context(), loginReq)
@@ -71,34 +54,22 @@ func (a Auth) Login(ctx fiber.Ctx) error {
 	if err != nil {
 		if errors.Is(err, auth.ErrInvalidCredentials) {
 			a.logger.Warn("login failed", zap.Error(err))
-			return ctx.Status(http.StatusUnauthorized).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "invalid email or password",
-			})
+			return helpers.ResError(ctx, http.StatusUnauthorized, "invalid email or password")
 		}
 
 		a.logger.Error("login failed", zap.Error(err))
 
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: utils.GetErrorMessage(err),
-		})
+		return helpers.ResError(ctx, http.StatusInternalServerError, utils.GetErrorMessage(err))
 	}
 
 	token, err := a.jwtConfig.GenerateToken(int(user.ID), user.Role)
 
 	if err != nil {
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "token generation failed",
-		})
+		a.logger.Error("token generation failed", zap.Error(err))
+		return helpers.ResError(ctx, http.StatusInternalServerError, "token generation failed")
 	}
 
-	return ctx.Status(http.StatusOK).JSON(dtos.Response[string]{
-		Status:  "success",
-		Message: "login success",
-		Data:    token,
-	})
+	return helpers.ResOK(ctx, "login success", token)
 }
 
 func NewAuth(auth auth.Service, jwtConfig appjwt.Config, logger *zap.Logger) Auth {

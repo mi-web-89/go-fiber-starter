@@ -2,11 +2,11 @@ package handlers
 
 import (
 	"errors"
+	"go-fiber-starter/api/helpers"
 	"go-fiber-starter/api/middlewares"
 	"go-fiber-starter/db/models"
 	"go-fiber-starter/modules/users"
 	"go-fiber-starter/pkg/constant"
-	"go-fiber-starter/pkg/dtos"
 	"go-fiber-starter/pkg/fileupload"
 	"go-fiber-starter/pkg/utils"
 	"io"
@@ -50,26 +50,21 @@ func (u Users) GetProfile(ctx fiber.Ctx) error {
 	userID, err := middlewares.GetUserID(ctx)
 
 	if err != nil {
-		return ctx.Status(http.StatusUnauthorized).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "invalid token",
-		})
+		return helpers.ResError(ctx, http.StatusUnauthorized, "invalid token")
 	}
 
 	user, err := u.users.GetProfile(ctx.Context(), uint(userID))
 
 	if err != nil {
-		return ctx.Status(http.StatusNotFound).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: utils.GetErrorMessage(err),
-		})
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return helpers.ResError(ctx, http.StatusNotFound, "user not found")
+		}
+
+		u.logger.Error("get profile failed", zap.Error(err))
+		return helpers.ResError(ctx, http.StatusInternalServerError, "internal server error")
 	}
 
-	return ctx.Status(http.StatusOK).JSON(dtos.Response[models.User]{
-		Status:  "success",
-		Message: "user data",
-		Data:    user,
-	})
+	return helpers.ResOK(ctx, "user data", user)
 }
 
 type profilePictureError struct {
@@ -121,6 +116,7 @@ func (u Users) prepareProfilePicture(
 
 	resp, err := u.uploader.UploadFile(ctx.Context(), file, uploader.UploadParams{})
 	if err != nil {
+		u.logger.Error("upload profile picture failed", zap.Error(err))
 		return "", "", &profilePictureError{
 			status:  http.StatusInternalServerError,
 			message: "upload failed",
@@ -146,36 +142,29 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 	userID, err := middlewares.GetUserID(ctx)
 
 	if err != nil {
-		return ctx.Status(http.StatusUnauthorized).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "invalid token",
-		})
+		return helpers.ResError(ctx, http.StatusUnauthorized, "invalid token")
 	}
 
 	editReq, ok := middlewares.GetValidatedBody[users.EditProfileRequest](ctx)
 	if !ok {
 		u.logger.Error("edit profile failed", zap.String("error", "validated body missing"))
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "internal server error",
-		})
+		return helpers.ResError(ctx, http.StatusInternalServerError, "internal server error")
 	}
 
 	userRecord, err := u.users.GetProfile(ctx.Context(), uint(userID))
 
 	if err != nil {
-		return ctx.Status(http.StatusNotFound).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "user not found",
-		})
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return helpers.ResError(ctx, http.StatusNotFound, "user not found")
+		}
+
+		u.logger.Error("get profile failed", zap.Error(err))
+		return helpers.ResError(ctx, http.StatusInternalServerError, "internal server error")
 	}
 
 	previousPictureID, uploadedPictureID, pictureErr := u.prepareProfilePicture(ctx, editReq, userRecord)
 	if pictureErr != nil {
-		return ctx.Status(pictureErr.status).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: pictureErr.message,
-		})
+		return helpers.ResError(ctx, pictureErr.status, pictureErr.message)
 	}
 
 	user, err := u.users.Update(ctx.Context(), editReq, uint(userID))
@@ -183,31 +172,23 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 	if err != nil {
 		u.deleteProfilePicture(ctx, uploadedPictureID, "newly uploaded")
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "username or email already registered",
-			})
+			return helpers.ResError(ctx, http.StatusConflict, "username or email already registered")
 		}
 
-		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: utils.GetErrorMessage(err),
-		})
+		u.logger.Error("update profile failed", zap.Error(err))
+		return helpers.ResError(ctx, http.StatusInternalServerError, utils.GetErrorMessage(err))
 	}
 
 	u.deleteProfilePicture(ctx, previousPictureID, "old")
 
-	return ctx.Status(http.StatusOK).JSON(dtos.Response[models.User]{
-		Status:  "success",
-		Message: "profile updated",
-		Data:    user,
-	})
+	return helpers.ResOK(ctx, "profile updated", user)
 }
 
-func NewUsers(users users.Service, uploader fileupload.Uploader) Users {
+func NewUsers(users users.Service, uploader fileupload.Uploader, logger *zap.Logger) Users {
 	usersHandler := Users{
 		users:    users,
 		uploader: uploader,
+		logger:   logger,
 	}
 
 	return usersHandler

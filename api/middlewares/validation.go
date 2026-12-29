@@ -1,7 +1,7 @@
 package middlewares
 
 import (
-	"go-fiber-starter/pkg/dtos"
+	"go-fiber-starter/api/helpers"
 	"go-fiber-starter/pkg/utils"
 	"net/http"
 
@@ -17,19 +17,16 @@ func ValidateBody[T any]() fiber.Handler {
 		req := new(T)
 
 		if err := c.Bind().All(req); err != nil {
-			return c.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "invalid request body",
-				Data:    err.Error(),
-			})
+			return helpers.ResErrorWithData(c, http.StatusBadRequest, "invalid request body", err.Error())
 		}
 
 		if err := utils.ValidateStruct(req); err != nil {
-			return c.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: "validation failed",
-				Data:    utils.GetValidationErrMessages(err.Error()),
-			})
+			return helpers.ResErrorWithData(
+				c,
+				http.StatusUnprocessableEntity,
+				"validation failed",
+				utils.GetValidationErrMessages(err.Error()),
+			)
 		}
 
 		c.Locals(validatedBodyKey, req)

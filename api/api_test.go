@@ -83,16 +83,14 @@ func TestDefaultRateLimiterCountsFailedRequests(t *testing.T) {
 }
 
 func TestEditProfileAuthenticatesBeforeBodyValidation(t *testing.T) {
-	app := NewApp(
-		nil,
-		nil,
-		appjwt.Config{
+	app := NewApp(AppConfig{
+		JWTConfig: appjwt.Config{
 			SecretKey:       "test-secret-key-at-least-32-bytes-long",
 			ExpiresDuration: 60,
 		},
-		middlewares.CORSConfig{AllowedOrigins: []string{"http://localhost:3000"}},
-		zap.NewNop(),
-	)
+		CORSConfig: middlewares.CORSConfig{AllowedOrigins: []string{"http://localhost:3000"}},
+		Logger:     zap.NewNop(),
+	})
 
 	cases := []struct {
 		name       string

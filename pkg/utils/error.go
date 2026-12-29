@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -22,5 +23,6 @@ func GetErrorMessage(err error, data ...string) string {
 		return "transaction failed"
 	}
 
+	zap.L().Error("unhandled error", zap.Error(err))
 	return "error occurred"
 }
