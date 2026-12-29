@@ -3,7 +3,7 @@ package middlewares
 import (
 	"time"
 
-	"go-fiber-starter/pkg/dtos"
+	"go-fiber-starter/api/helpers"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
@@ -52,10 +52,7 @@ func (c *RateLimiterConfig) Init() fiber.Handler {
 		Next:         c.Next,
 		KeyGenerator: c.KeyGenerator,
 		LimitReached: func(c fiber.Ctx) error {
-			return c.Status(fiber.StatusTooManyRequests).JSON(dtos.Response[any]{
-				Status:  "failed",
-				Message: limitMessage,
-			})
+			return helpers.ResError(c, fiber.StatusTooManyRequests, limitMessage)
 		},
 	})
 }

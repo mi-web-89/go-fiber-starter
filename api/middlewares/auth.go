@@ -2,6 +2,7 @@ package middlewares
 
 import (
 	"errors"
+	"go-fiber-starter/api/helpers"
 	"go-fiber-starter/db/models"
 	appjwt "go-fiber-starter/pkg/jwt"
 	"net/http"
@@ -22,11 +23,9 @@ func JWTAuth(cfg appjwt.Config) fiber.Handler {
 
 func jwtError(c fiber.Ctx, err error) error {
 	if err.Error() == "Missing or malformed JWT" {
-		return c.Status(fiber.StatusBadRequest).
-			JSON(fiber.Map{"status": "error", "message": "Missing or malformed JWT", "data": nil})
+		return helpers.ResError(c, fiber.StatusBadRequest, "Missing or malformed JWT")
 	}
-	return c.Status(fiber.StatusUnauthorized).
-		JSON(fiber.Map{"status": "error", "message": "Invalid or expired JWT", "data": nil})
+	return helpers.ResError(c, fiber.StatusUnauthorized, "Invalid or expired JWT")
 }
 
 func GetUser(c fiber.Ctx) (*appjwt.Claims, error) {
@@ -57,9 +56,7 @@ func VerifyToken() fiber.Handler {
 	return func(c fiber.Ctx) error {
 		userData, err := GetUser(c)
 		if userData == nil || err != nil {
-			return c.Status(http.StatusUnauthorized).JSON(fiber.Map{
-				"message": "invalid token",
-			})
+			return helpers.ResError(c, http.StatusUnauthorized, "invalid token")
 		}
 
 		c.Locals("userData", userData)
@@ -73,15 +70,11 @@ func VerifyAdmin() fiber.Handler {
 		user, err := GetUser(c)
 
 		if err != nil {
-			return c.Status(http.StatusUnauthorized).JSON(fiber.Map{
-				"message": "invalid token",
-			})
+			return helpers.ResError(c, http.StatusUnauthorized, "invalid token")
 		}
 
 		if user.Role != models.Admin {
-			return c.Status(http.StatusForbidden).JSON(fiber.Map{
-				"message": "access denied",
-			})
+			return helpers.ResError(c, http.StatusForbidden, "access denied")
 		}
 
 		return c.Next()

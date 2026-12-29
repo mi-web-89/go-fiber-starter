@@ -2,6 +2,7 @@ package api
 
 import (
 	"go-fiber-starter/api/handlers"
+	"go-fiber-starter/api/helpers"
 	"go-fiber-starter/api/middlewares"
 	"go-fiber-starter/modules/auth"
 	"go-fiber-starter/modules/users"
@@ -10,66 +11,35 @@ import (
 
 	"github.com/cloudinary/cloudinary-go/v2"
 	"github.com/gofiber/fiber/v3"
-	"github.com/gofiber/fiber/v3/middleware/helmet"
-
-	zapMiddleware "github.com/gofiber/contrib/v3/zap"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
-func NewApp(repository *gorm.DB, cld *cloudinary.Cloudinary, jwtConfig appjwt.Config, corsConfig middlewares.CORSConfig, logger *zap.Logger) *fiber.App {
-	var (
-		app      = fiber.New()
-		uploader = fileupload.InitUploader(cld)
+type AppConfig struct {
+	Repository *gorm.DB
+	Cloudinary *cloudinary.Cloudinary
+	JWTConfig  appjwt.Config
+	CORSConfig middlewares.CORSConfig
+	Logger     *zap.Logger
+}
 
-		authService = auth.New(repository)
-		userService = users.New(repository)
+func NewApp(config AppConfig) *fiber.App {
+	app := fiber.New(fiber.Config{
+		ErrorHandler: helpers.GlobalErrorHandler(config.Logger),
+	})
 
-		authHandler  = handlers.NewAuth(authService, jwtConfig, logger)
-		usersHandler = handlers.NewUsers(userService, uploader)
-	)
+	uploader := fileupload.InitUploader(config.Cloudinary)
 
-	explicitRateLimits := map[string]middlewares.RateLimiterConfig{
-		middlewares.RateLimitRouteKey(fiber.MethodPost, "/api/v1/auth/login"): {
-			MaxLimit: 5,
-		},
-		middlewares.RateLimitRouteKey(fiber.MethodGet, "/api/v1/profile"): {
-			MaxLimit: 50,
-		},
-	}
+	authHandler := handlers.NewAuth(auth.New(config.Repository), config.JWTConfig, config.Logger)
+	usersHandler := handlers.NewUsers(users.New(config.Repository), uploader, config.Logger)
 
-	logMiddleware := middlewares.LoggerConfig{Config: zapMiddleware.Config{
-		Logger: logger,
-	}}
-
-	jwtMiddleware := middlewares.JWTAuth(jwtConfig)
-
-	app.Use(logMiddleware.Init())
-	app.Use(helmet.New())
-	app.Use(corsConfig.Init())
-	app.Use(middlewares.DefaultRateLimiter(explicitRateLimits))
-
-	authRoutes := app.Group("/api/v1/auth")
-	authRoutes.Post("/register", middlewares.ValidateBody[auth.RegisterRequest](), authHandler.Register)
-	authRoutes.Post("/login",
-		middlewares.ExplicitRateLimiter(explicitRateLimits, fiber.MethodPost, "/api/v1/auth/login"),
-		middlewares.ValidateBody[auth.LoginRequest](),
-		authHandler.Login,
-	)
-
-	userRoutes := app.Group("/api/v1")
-	userRoutes.Get("/profile",
-		middlewares.ExplicitRateLimiter(explicitRateLimits, fiber.MethodGet, "/api/v1/profile"),
-		jwtMiddleware,
-		middlewares.VerifyToken(),
-		usersHandler.GetProfile,
-	)
-	userRoutes.Patch("/profile/edit",
-		jwtMiddleware,
-		middlewares.VerifyToken(),
-		middlewares.ValidateBody[users.EditProfileRequest](),
-		usersHandler.EditProfile,
-	)
+	registerRoutes(app, routeDeps{
+		authHandler:  authHandler,
+		usersHandler: usersHandler,
+		jwtConfig:    config.JWTConfig,
+		corsConfig:   config.CORSConfig,
+		logger:       config.Logger,
+	})
 
 	return app
 }

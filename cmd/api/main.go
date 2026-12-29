@@ -64,6 +64,7 @@ func run() int {
 	if err != nil {
 		log.Fatalf("failed to initialize logger: %v\n", err)
 	}
+	zap.ReplaceGlobals(logger)
 	defer func() {
 		_ = logger.Sync()
 	}()
@@ -75,7 +76,13 @@ func run() int {
 	repository := dbConfig.InitDB()
 	drivers.MigrateDB(repository)
 
-	app := api.NewApp(repository, cloudinary, jwtConfig, corsConfig, logger)
+	app := api.NewApp(api.AppConfig{
+		Repository: repository,
+		Cloudinary: cloudinary,
+		JWTConfig:  jwtConfig,
+		CORSConfig: corsConfig,
+		Logger:     logger,
+	})
 
 	appPort := fmt.Sprintf(":%s", utils.GetConfig(constant.PORT))
 
