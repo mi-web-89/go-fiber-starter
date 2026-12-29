@@ -17,7 +17,7 @@
 - Password inputs are capped at 72 bytes (`maxBytes=72`, bcrypt's input limit) on both `RegisterRequest` and `LoginRequest`. `login.Login` also rejects passwords over 72 bytes with `ErrInvalidCredentials` before querying the DB as defense in depth; tests cover DTO validation and the no-query guard in `modules/auth/auth_test.go` and `modules/auth/login_test.go`.
 - `pkg/ai` (OpenRouter) and `pkg/rajaongkir` are not wired to any route yet.
 - `User` is duplicated in `modules/auth/auth.go`, `modules/users/users.go`, and `db/models/user.go` (fields already differ). Keep them in sync when changing user fields; also update sqlmock `WithArgs` expectations in `modules/auth/register_test.go` (currently 13 INSERT args including `profile_picture_id`).
-- Auth routes use `middlewares.ValidateBody`, which binds/validates and stores `Locals("validatedBody")`, but handlers ignore it and bind/validate again. Pick one path when editing validation.
+- Auth/profile routes use `middlewares.ValidateBody`, which binds/validates via `utils.ValidateStruct` and stores `Locals("validatedBody")`; handlers retrieve it with `middlewares.GetValidatedBody[T]` and do not bind/validate again.
 - Profile image flow in `api/handlers/users.go` is intentionally ordered: upload new → update DB → delete old (skip empty old ID, log delete failures); if DB update fails, delete newly uploaded file. Preserve this ordering.
 - Only `Service` mocks exist (`modules/*/mocks/mocks.go`); `.mockery.yml` still lists removed `Repository` interfaces.
 

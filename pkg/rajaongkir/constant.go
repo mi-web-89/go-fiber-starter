@@ -1,21 +1,8 @@
 package rajaongkir
 
-var COURIERS = map[string]bool{
-	"jne":      true,
-	"sicepat":  true,
-	"ide":      true,
-	"sap":      true,
-	"jnt":      true,
-	"ninja":    true,
-	"tiki":     true,
-	"lion":     true,
-	"anteraja": true,
-	"pos":      true,
-	"ncs":      true,
-	"rex":      true,
-	"rpx":      true,
-	"sentral":  true,
-	"star":     true,
-	"wahana":   true,
-	"dse":      true,
-}
+import "go-fiber-starter/pkg/constant"
+
+// COURIERS is kept here for backward compatibility. The canonical list lives
+// in pkg/constant so pkg/utils can validate couriers without importing
+// pkg/rajaongkir (which would create an import cycle).
+var COURIERS = constant.COURIERS

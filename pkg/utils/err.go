@@ -3,7 +3,13 @@ package utils
 import "strings"
 
 func GetValidationErrMessages(message string) []string {
-	separator := ","
-	errors := strings.Split(message, separator)
-	return errors[:len(errors)-1]
+	messages := make([]string, 0)
+
+	for _, part := range strings.Split(message, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			messages = append(messages, trimmed)
+		}
+	}
+
+	return messages
 }

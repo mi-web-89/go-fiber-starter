@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"go-fiber-starter/api/middlewares"
 	"go-fiber-starter/db/models"
 	"go-fiber-starter/modules/auth"
 	"go-fiber-starter/pkg/dtos"
@@ -21,20 +22,11 @@ type Auth struct {
 }
 
 func (a Auth) Register(ctx fiber.Ctx) error {
-	registerReq := new(auth.RegisterRequest)
-
-	if err := ctx.Bind().JSON(registerReq); err != nil {
+	registerReq, ok := middlewares.GetValidatedBody[auth.RegisterRequest](ctx)
+	if !ok {
 		return ctx.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
 			Status:  "failed",
-			Message: "invalid request",
-		})
-	}
-
-	if err := utils.ValidateStruct(registerReq); err != nil {
-		return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "validation failed",
-			Data:    utils.GetValidationErrMessages(err.Error()),
+			Message: "invalid request body",
 		})
 	}
 
@@ -64,20 +56,11 @@ func (a Auth) Register(ctx fiber.Ctx) error {
 }
 
 func (a Auth) Login(ctx fiber.Ctx) error {
-	loginReq := new(auth.LoginRequest)
-
-	if err := ctx.Bind().JSON(loginReq); err != nil {
+	loginReq, ok := middlewares.GetValidatedBody[auth.LoginRequest](ctx)
+	if !ok {
 		return ctx.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
 			Status:  "failed",
-			Message: "invalid request",
-		})
-	}
-
-	if err := utils.ValidateStruct(loginReq); err != nil {
-		return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "validation failed",
-			Data:    utils.GetValidationErrMessages(err.Error()),
+			Message: "invalid request body",
 		})
 	}
 

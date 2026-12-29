@@ -140,20 +140,6 @@ func (u Users) deleteProfilePicture(ctx fiber.Ctx, pictureID, pictureDescription
 	}
 }
 
-func editProfileUpdateError(ctx fiber.Ctx, err error) error {
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "username or email already registered",
-		})
-	}
-
-	return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
-		Status:  "failed",
-		Message: utils.GetErrorMessage(err),
-	})
-}
-
 func (u Users) EditProfile(ctx fiber.Ctx) error {
 	userID, err := middlewares.GetUserID(ctx)
 
@@ -164,20 +150,11 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 		})
 	}
 
-	editReq := new(users.EditProfileRequest)
-
-	if err := ctx.Bind().All(editReq); err != nil {
+	editReq, ok := middlewares.GetValidatedBody[users.EditProfileRequest](ctx)
+	if !ok {
 		return ctx.Status(http.StatusBadRequest).JSON(dtos.Response[any]{
 			Status:  "failed",
-			Message: "invalid request",
-		})
-	}
-
-	if err := utils.ValidateStruct(editReq); err != nil {
-		return ctx.Status(http.StatusUnprocessableEntity).JSON(dtos.Response[any]{
-			Status:  "failed",
-			Message: "validation failed",
-			Data:    utils.GetValidationErrMessages(err.Error()),
+			Message: "invalid request body",
 		})
 	}
 
@@ -202,7 +179,17 @@ func (u Users) EditProfile(ctx fiber.Ctx) error {
 
 	if err != nil {
 		u.deleteProfilePicture(ctx, uploadedPictureID, "newly uploaded")
-		return editProfileUpdateError(ctx, err)
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return ctx.Status(http.StatusConflict).JSON(dtos.Response[any]{
+				Status:  "failed",
+				Message: "username or email already registered",
+			})
+		}
+
+		return ctx.Status(http.StatusInternalServerError).JSON(dtos.Response[any]{
+			Status:  "failed",
+			Message: utils.GetErrorMessage(err),
+		})
 	}
 
 	u.deleteProfilePicture(ctx, previousPictureID, "old")
