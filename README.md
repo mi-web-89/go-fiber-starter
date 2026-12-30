@@ -9,9 +9,7 @@ Batteries-included Go Fiber Starter Project
 - 🗂️ Extendable application architecture
 - 📦 Essential custom packages including:
   - 🌐 HTTP Client
-  - 🤖 OpenRouter AI Client
   - 📁 File Upload with Cloudinary
-  - 🚚 RajaOngkir API Client
   - ⚙️ App configuration with Viper
 
 ## 💿 Tech Stacks

@@ -2,6 +2,7 @@ package clients
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -11,87 +12,64 @@ import (
 )
 
 type HTTPClient struct {
-	BaseURL  string
-	Timeout  int
-	APIKey   string
-	Endpoint string
-	Method   string
+	BaseURL string
+	Timeout int
+	Headers http.Header
 }
 
-func InitHTTPClient(baseUrl string, timeout int, apiKey string) HTTPClient {
+func InitHTTPClient(baseURL string, timeout int, headers map[string]string) HTTPClient {
+	defaultHeaders := make(http.Header, len(headers))
+	for key, value := range headers {
+		defaultHeaders.Set(key, value)
+	}
+
 	return HTTPClient{
-		BaseURL: baseUrl,
+		BaseURL: baseURL,
 		Timeout: timeout,
-		APIKey:  apiKey,
+		Headers: defaultHeaders,
 	}
 }
 
-func (h *HTTPClient) SendJSON(endpoint, method string, payload map[string]any) (string, error) {
-	var requestBody map[string]any
-	var requestPayload *bytes.Buffer
+func (h *HTTPClient) SendJSON(ctx context.Context, endpoint, method string, payload map[string]any) (string, error) {
+	var body io.Reader
 
 	if payload != nil {
-		requestBody = payload
-		jsonData, err := json.Marshal(requestBody)
+		jsonData, err := json.Marshal(payload)
 		if err != nil {
 			return "", err
 		}
-		requestPayload = bytes.NewBuffer(jsonData)
+		body = bytes.NewReader(jsonData)
 	}
 
-	req, err := http.NewRequest(method, h.BaseURL+endpoint, requestPayload)
-	if err != nil {
-		return "", err
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Key: "+h.APIKey)
-
-	client := &http.Client{Timeout: time.Duration(h.Timeout) * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-
-	defer resp.Body.Close()
-
-	bodyBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
-	}
-
-	isFailed := resp.StatusCode < 200 || resp.StatusCode >= 300
-
-	if isFailed {
-		return string(bodyBytes), fmt.Errorf("request failed: %s", resp.Status)
-	}
-
-	return string(bodyBytes), nil
+	return h.doRequest(ctx, method, endpoint, "application/json", body)
 }
 
-func (h *HTTPClient) SendFormEncoded(endpoint, method string, payload map[string]string) (string, error) {
-	var requestBody map[string]string
-	var requestPayload *bytes.Buffer
+func (h *HTTPClient) SendFormEncoded(ctx context.Context, endpoint, method string, payload map[string]string) (string, error) {
+	var body io.Reader
 
 	if payload != nil {
-		requestBody = payload
 		values := url.Values{}
-
-		for k, v := range requestBody {
-			values.Set(k, v)
+		for key, value := range payload {
+			values.Set(key, value)
 		}
-
-		requestPayload = bytes.NewBufferString(values.Encode())
-
+		body = bytes.NewBufferString(values.Encode())
 	}
 
-	req, err := http.NewRequest(method, h.BaseURL+endpoint, requestPayload)
+	return h.doRequest(ctx, method, endpoint, "application/x-www-form-urlencoded", body)
+}
+
+func (h *HTTPClient) doRequest(ctx context.Context, method, endpoint, contentType string, body io.Reader) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, method, h.BaseURL+endpoint, body)
 	if err != nil {
 		return "", err
 	}
 
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Key", h.APIKey)
+	for key, values := range h.Headers {
+		for _, value := range values {
+			req.Header.Add(key, value)
+		}
+	}
+	req.Header.Set("Content-Type", contentType)
 
 	client := &http.Client{Timeout: time.Duration(h.Timeout) * time.Second}
 	resp, err := client.Do(req)
@@ -106,7 +84,7 @@ func (h *HTTPClient) SendFormEncoded(endpoint, method string, payload map[string
 		return "", err
 	}
 
-	isFailed := resp.StatusCode < 200 || resp.StatusCode >= 300
+	isFailed := resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices
 
 	if isFailed {
 		return string(bodyBytes), fmt.Errorf("request failed: %s", resp.Status)
