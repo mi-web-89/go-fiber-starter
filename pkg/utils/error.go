@@ -3,6 +3,7 @@ package utils
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
@@ -25,4 +26,16 @@ func GetErrorMessage(err error, data ...string) string {
 
 	zap.L().Error("unhandled error", zap.Error(err))
 	return "error occurred"
+}
+
+func GetValidationErrMessages(message string) []string {
+	messages := make([]string, 0)
+
+	for _, part := range strings.Split(message, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			messages = append(messages, trimmed)
+		}
+	}
+
+	return messages
 }
