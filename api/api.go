@@ -29,9 +29,12 @@ func NewApp(config AppConfig) *fiber.App {
 	})
 
 	uploader := fileupload.InitUploader(config.Cloudinary)
+	imageUploader := fileupload.NewImageUploader(uploader, fileupload.ImageConfig{
+		MaxSizeBytes: fileupload.DefaultMaxImageSize,
+	})
 
 	authHandler := handlers.NewAuth(auth.New(config.Repository), config.JWTConfig, config.Logger)
-	usersHandler := handlers.NewUsers(users.New(config.Repository), uploader, config.Logger)
+	usersHandler := handlers.NewUsers(users.New(config.Repository, imageUploader, config.Logger), config.Logger)
 
 	registerRoutes(app, routeDeps{
 		authHandler:  authHandler,

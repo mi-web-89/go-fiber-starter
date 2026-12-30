@@ -3,7 +3,9 @@ package users
 import (
 	"context"
 	"go-fiber-starter/db/models"
+	"go-fiber-starter/pkg/fileupload"
 
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -19,9 +21,16 @@ type service struct {
 
 var _ Service = (*service)(nil)
 
-func New(repository *gorm.DB) Service {
+func New(repository *gorm.DB, imageUploader fileupload.ImageUploader, logger *zap.Logger) Service {
+	getService := get{repository: repository}
+
 	return service{
-		get:    get{repository: repository},
-		update: update{repository: repository, get: get{repository: repository}},
+		get: getService,
+		update: update{
+			repository:    repository,
+			get:           getService,
+			imageUploader: imageUploader,
+			logger:        logger,
+		},
 	}
 }
