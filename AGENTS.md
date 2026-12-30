@@ -4,7 +4,7 @@
 
 - Full verification: `gofmt -w . && go build ./... && go vet ./... && go test ./...`
 - Focused tests: `go test ./modules/auth -run TestRegister_Success -v`
-- Run API locally: `cp .env.example .env`, seed enums once (`go run ./cmd/seed/role.go`), then `go run ./cmd/api`
+- Run API locally: `cp .env.example .env`, seed the `role` enum once (`go run ./cmd/seed/role.go`), then `go run ./cmd/api`
 - Hot reload: `air` (`.air.toml` builds `./cmd/api/main.go` to `./tmp/main`)
 - Create admin from `ADMIN_*` env values: `go run ./cmd/generate/admin.go`
 - `go test ./...` prints expected GORM `record not found` logs during negative tests; exits 0 when passing.
@@ -25,7 +25,7 @@
 
 - `utils.GetConfig` reads `.env` once (cached) when `APP_MODE != "production"` (file must exist); when `APP_MODE=production`, it reads OS env only.
 - Startup `validateConfig` requires `PORT`, DB vars, `JWT_SECRET_KEY` (>=32 chars), positive `JWT_EXPIRE_DURATION`, `CLOUDINARY_URL`, and `CORS_ALLOWED_ORIGINS` (comma-separated via `utils.GetConfigList`, at least one origin after trimming). Login is rate-limited to 5 req/min per IP, `GET /api/v1/profile` to 50 req/min per IP, and other matched routes default to 10 req/min per IP; profile uploads are capped at 2 MB and content-sniffed as PNG/JPEG.
-- Startup runs `AutoMigrate` (`drivers.MigrateDB`). PostgreSQL enum types must be seeded first with `cmd/seed/role.go`; `db/models.Role.Scan` handles `nil`, `[]byte`, and `string`.
+- Startup runs `AutoMigrate` (`drivers.MigrateDB`). The PostgreSQL `role` enum type must be seeded first with `cmd/seed/role.go`; `db/models.Role.Scan` handles `nil`, `[]byte`, and `string`.
 - GORM uses `TranslateError: true`, so duplicate username/email errors map to `gorm.ErrDuplicatedKey` and handlers return HTTP 409.
 - JWT expiry (`JWT_EXPIRE_DURATION`) is in minutes. `Login` returns the raw token string as response `data`.
 - Docker: app/container port is `8080`; `docker-compose.yml` builds from repo root and maps `${PORT:-8080}:8080`. The runtime image has no `.env`, so container runs must set `APP_MODE=production` and all required env vars.
